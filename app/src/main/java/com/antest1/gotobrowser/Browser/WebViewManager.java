@@ -36,6 +36,7 @@ import com.antest1.gotobrowser.BuildConfig;
 import com.antest1.gotobrowser.Constants;
 import com.antest1.gotobrowser.Helpers.CredentialStore;
 import com.antest1.gotobrowser.Helpers.KcUtils;
+import com.antest1.gotobrowser.Helpers.ko.KoPatch;
 import com.antest1.gotobrowser.R;
 
 import org.json.JSONObject;
@@ -112,6 +113,7 @@ public class WebViewManager {
     public void setWebViewClient(BrowserActivity activity, WebViewL webview) {
         webview.addJavascriptInterface(new KcsInterface(activity), GOTO_ANDROID);
         addOoiStyleScript(webview);
+        KoPatch.apply(webview);
         webview.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
@@ -189,6 +191,7 @@ public class WebViewManager {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri source = request.getUrl();
+                if (KoPatch.owns(source)) return KoPatch.serve(source);
                 if (request.isForMainFrame()) activity.getLoadingTracker().onMainFrameRequest(source.toString());
                 activity.getLoadingTracker().onRequest(source.toString());
                 WebResourceResponse response = resourceProcess.processWebRequest(source);

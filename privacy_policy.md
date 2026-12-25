@@ -1,9 +1,5 @@
-## Privacy Policy
+## 개인정보처리방침
 
-The privacy policy of GotoBrowser is published in the GotoBrowser documentation.
-
-- [한국어 (개인정보처리방침)](https://antest1.github.io/GotoBrowser/?hl=ko&page=privacy)
-- [English (Privacy Policy)](https://antest1.github.io/GotoBrowser/?hl=en&page=privacy)
-- [日本語 (プライバシーポリシー)](https://antest1.github.io/GotoBrowser/?hl=ja&page=privacy)
-- [简体中文 (隐私政策)](https://antest1.github.io/GotoBrowser/?hl=zh-cn&page=privacy)
-- [繁體中文 (隱私權政策)](https://antest1.github.io/GotoBrowser/?hl=zh-tw&page=privacy)
+- 오류 보고와 사용 통계를 보내지 않음 (원본에 있던 Google Firebase 를 뺌)
+- 「게임 화면을 한글로」를 켰을 때만 `kancolle-briefing.pages.dev` 에서 한글 자료를 내려받음. 게임 · 계정 정보는 보내지 않음
+- 나머지는 원본 고토브라우저와 같음: [원본의 개인정보처리방침](https://antest1.github.io/GotoBrowser/?hl=ko&page=privacy)

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">GotoBrowser</string>
+    <string name="app_name">GotoBrowser KO</string>
     <string name="confirmation">よろしいですか？</string>
     <string name="action_ok">OK</string>
     <string name="action_cancel">キャンセル</string>

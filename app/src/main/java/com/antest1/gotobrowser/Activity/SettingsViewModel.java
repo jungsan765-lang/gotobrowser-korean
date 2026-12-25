@@ -32,6 +32,7 @@ import com.antest1.gotobrowser.Helpers.VersionDatabase;
 import com.antest1.gotobrowser.R;
 import com.antest1.gotobrowser.Subtitle.SubtitleProviderUtils;
 import com.antest1.gotobrowser.Helpers.KenPatcher;
+import com.antest1.gotobrowser.Helpers.ko.KoPackStore;
 import com.antest1.gotobrowser.Helpers.ModPatchCoordinator;
 import com.antest1.gotobrowser.Helpers.chs.ChsConfig;
 import com.antest1.gotobrowser.Helpers.chs.ChsDownloader;
@@ -318,6 +319,15 @@ public class SettingsViewModel extends AndroidViewModel {
             chsUpdateSummary.setValue(summary);
             return kotlin.Unit.INSTANCE;
         });
+    }
+
+    /** The Korean patch turns the other language patches off. */
+    public void onKoPatchToggled(boolean enabled) {
+        ModPatchCoordinator.INSTANCE.onKoToggled(getApplication(), enabled);
+        if (!enabled) return;
+        chsEnabledState.setValue(ChsConfig.INSTANCE.isEnabled());
+        refreshKccpDependentRows(null);
+        KoPackStore.INSTANCE.check(getApplication());
     }
 
     public void onChsPatchToggled(boolean enabled) {

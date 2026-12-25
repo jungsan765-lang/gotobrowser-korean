@@ -69,3 +69,7 @@ fastlane/readme.md
 
 # kotlin
 .kotlin/
+
+keystore.properties
+*.jks
+*.keystore

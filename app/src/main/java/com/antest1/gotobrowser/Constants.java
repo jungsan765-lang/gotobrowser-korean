@@ -131,6 +131,9 @@ public class Constants {
 
     public static final String APP_UI_HELP_VER = "20211002";
     public static final String KCANOTIFY_PACKAGE_NAME = "com.antest1.kcanotify";
+    // Kcanotify listens for the original's names, so these do not follow this fork's app id.
+    public static final String GOTO_BROADCAST_ACTION = "com.antest1.gotobrowser.broadcast";
+    public static final String GOTO_FOREGROUND_ACTION = "com.antest1.gotobrowser.foreground";
 
     public static final String CACHE_DIR = "/browser_cache/";
 }

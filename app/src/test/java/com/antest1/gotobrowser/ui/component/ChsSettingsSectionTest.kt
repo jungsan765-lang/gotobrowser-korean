@@ -15,8 +15,6 @@ import com.antest1.gotobrowser.Helpers.chs.ChsConfig
 import com.antest1.gotobrowser.Helpers.chs.ChsPaths
 import com.antest1.gotobrowser.R
 import com.antest1.gotobrowser.ui.theme.SettingsTheme
-import com.google.firebase.FirebaseApp
-import com.google.firebase.FirebaseOptions
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -40,16 +38,6 @@ class ChsSettingsSectionTest {
     @Before
     fun setUp() {
         app = ApplicationProvider.getApplicationContext()
-        if (FirebaseApp.getApps(app).isEmpty()) {
-            FirebaseApp.initializeApp(
-                app,
-                FirebaseOptions.Builder()
-                    .setApplicationId("1:000000000000:android:0000000000000000")
-                    .setProjectId("test")
-                    .setApiKey("test")
-                    .build()
-            )
-        }
         ChsConfig.init(app)
         viewModel = SettingsViewModel(app)
     }

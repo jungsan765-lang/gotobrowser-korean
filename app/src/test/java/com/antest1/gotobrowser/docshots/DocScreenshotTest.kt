@@ -72,8 +72,6 @@ import com.antest1.gotobrowser.ui.theme.GotobrowserTheme
 import com.antest1.gotobrowser.ui.theme.SettingsTheme
 import com.antest1.gotobrowser.ui.theme.StatusInfoColor
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.google.firebase.FirebaseApp
-import com.google.firebase.FirebaseOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.After
 import org.junit.Rule
@@ -430,17 +428,6 @@ class DocScreenshotTest(private val locale: String) {
             .putString(PREF_ALTER_ENDPOINT, DEFAULT_ALTER_GADGET_URL)
             .putString(PREF_SUBTITLE_LOCALE, mapOf("ko" to "kr", "ja" to "jp", "zh-cn" to "zh-cn", "zh-tw" to "zh-tw").getOrDefault(locale, "en"))
             .commit()
-        // KcUtils grabs Crashlytics in its static initializer; give it a local, offline app.
-        if (FirebaseApp.getApps(activity).isEmpty()) {
-            FirebaseApp.initializeApp(
-                activity,
-                FirebaseOptions.Builder()
-                    .setApplicationId("1:000000000000:android:0000000000000000")
-                    .setProjectId("docshots")
-                    .setApiKey("docshots")
-                    .build()
-            )
-        }
         return SettingsViewModel(activity.application)
     }
 

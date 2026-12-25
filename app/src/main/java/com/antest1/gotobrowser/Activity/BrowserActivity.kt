@@ -125,6 +125,7 @@ import com.antest1.gotobrowser.Constants.PREF_LEGACY_RENDERER
 import com.antest1.gotobrowser.Constants.PREF_MOD_CRIT
 import com.antest1.gotobrowser.Constants.PREF_MOD_FPS
 import com.antest1.gotobrowser.Constants.PREF_MOD_KANTAI3D
+import com.antest1.gotobrowser.Constants.GOTO_FOREGROUND_ACTION
 import com.antest1.gotobrowser.Constants.PREF_MOD_KCCP_LANG_PATCH
 import com.antest1.gotobrowser.Constants.PREF_MOD_KCCP_LANG_PATCH_NAME
 import com.antest1.gotobrowser.Constants.PREF_MULTIWIN_MARGIN
@@ -144,6 +145,8 @@ import com.antest1.gotobrowser.Notification.ScreenshotNotification
 import com.antest1.gotobrowser.R
 import com.antest1.gotobrowser.Subtitle.SubtitleProviderUtils
 import com.antest1.gotobrowser.Helpers.chs.ChsConfig
+import com.antest1.gotobrowser.Helpers.ko.KoPackStore
+import com.antest1.gotobrowser.Helpers.ko.KoPatch
 import com.antest1.gotobrowser.ui.component.ControlLayout
 import com.antest1.gotobrowser.ui.component.DialogButton
 import com.antest1.gotobrowser.ui.component.LoadingStatusOverlay
@@ -169,7 +172,7 @@ import java.util.concurrent.Executors
 
 class BrowserActivity : ComponentActivity() {
     companion object {
-        const val FOREGROUND_ACTION = "${BuildConfig.APPLICATION_ID}.foreground"
+        const val FOREGROUND_ACTION = GOTO_FOREGROUND_ACTION
         const val MULTIWIN_MARGIN_DP = 24
     }
 
@@ -276,7 +279,9 @@ class BrowserActivity : ComponentActivity() {
         PREF_MOD_CRIT,
         PREF_MOD_KANTAI3D,
         PREF_MOD_KCCP_LANG_PATCH,
-        PREF_MOD_KCCP_LANG_PATCH_NAME
+        PREF_MOD_KCCP_LANG_PATCH_NAME,
+        KoPatch.PREF_ENABLED,
+        KoPatch.PREF_FONT
     ) + ChsConfig.REFRESH_KEYS
 
     @SuppressLint("ClickableViewAccessibility")
@@ -648,7 +653,20 @@ class BrowserActivity : ComponentActivity() {
     }
 
     private fun refreshSettingValue(key: String): Any? =
-        if (key in ChsConfig.REFRESH_KEYS) ChsConfig.isEnabled() else viewModel.sharedPref.all[key]
+        when (key) {
+            in ChsConfig.REFRESH_KEYS -> ChsConfig.isEnabled()
+            // Counts once its packs are there: until then a reload would change nothing.
+            KoPatch.PREF_ENABLED -> KoPatch.wouldApply(this)
+            else -> viewModel.sharedPref.all[key]
+        }
+
+    /** The Korean packs arrived for the first time: the game on screen was loaded without them. */
+    private fun onKoPacksReady() {
+        onSettingChanged(KoPatch.PREF_ENABLED)
+        if (KoPatch.PREF_ENABLED in pendingRefreshKeys.value && !settingsSheetVisible.value) {
+            showRefreshPrompt(RefreshPromptReason.KO_PACKS_READY)
+        }
+    }
 
     /** Called on each full load: the settings it reads are now the ones in use. */
     private fun onSettingsLoaded() {
@@ -820,6 +838,7 @@ class BrowserActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         settingsViewModel.setHostActivity(this)
+        KoPackStore.onFirstInstall = { onKoPacksReady() }
         hideSystemBars()
         mContentView?.resumeTimers()
         sendIsFrontChanged(true)
@@ -837,6 +856,7 @@ class BrowserActivity : ComponentActivity() {
 
     override fun onDestroy() {
         settingsViewModel.clearHostActivity(this)
+        if (isFinishing) KoPackStore.onFirstInstall = null
         subtitleLoader.shutdown()
         mContentView?.removeAllViews()
         mContentView?.destroy()
@@ -976,7 +996,11 @@ class BrowserActivity : ComponentActivity() {
         viewModel.k3dPatcher.pause()
         viewModel.prepareModPatchers()
         viewModel.k3dPatcher.resume()
-        mContentView?.let { manager?.applyRendererSetting(it) }
+        mContentView?.let {
+            manager?.applyRendererSetting(it)
+            KoPatch.apply(it)
+        }
+        KoPackStore.checkIfDue(this)
         loadSubtitleData()
         applyGadgetProxy(onReady)
     }
@@ -1219,7 +1243,8 @@ fun PanelButton(
 
 internal enum class RefreshPromptReason(val messageRes: Int) {
     SETTING_CHANGED(R.string.settings_refresh_required_msg),
-    CACHE_CLEARED(R.string.cache_cleared_refresh_msg)
+    CACHE_CLEARED(R.string.cache_cleared_refresh_msg),
+    KO_PACKS_READY(R.string.ko_packs_ready_msg)
 }
 
 @Composable

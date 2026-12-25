@@ -1,73 +1,20 @@
-# GotoBrowser
-<img src="https://gotobrowser-docs.s3.ap-northeast-1.amazonaws.com/common/icon_256.png" width=256/>
-Android Browser for KanColle 2nd Phase (HTML5)
+# 고토브라우저 한글판
 
-About Project
--------
-GotoBrowser is an open-source browser to play the HTML5 version of Kantai Collection easily on Android devices.
+[진수부 브리핑](https://kancolle-briefing.pages.dev)에서 지원한 한글화
 
-This application does not modify any incoming/outgoing packet when communicating with the KanColle/DMM servers, and it does not provide any cheat or macro tools.
+## 원본과 다른 점
 
-Requirement
--------
-- Minimum: Android 7.0 (Nougat)
-- Recommended: Android 12 or later
+- 설정 → 서드파티 모드 → 「게임 화면을 한글로」. 처음에는 꺼져 있음
+- 글꼴은 프리텐다드와 노토산스 중에서 고름
+- 한글 자료(약 30MB)는 켰을 때 내려받고, 바뀐 것만 새로 받음
+- 번역이 없거나 게임이 바뀐 곳은 일본어 그대로
+- 원본 고토브라우저와 함께 설치 가능 (앱 이름이 다름)
+- 오류 보고를 보내지 않음
 
-Download
--------
-- [Github Releases](https://github.com/antest1/GotoBrowser/releases) (All versions)
+## 원본
 
-Demo
--------
-[![Youtube](https://img.youtube.com/vi/aSRbu9DH6uc/0.jpg)](https://www.youtube.com/watch?v=aSRbu9DH6uc)
+[antest1/GotoBrowser](https://github.com/antest1/GotoBrowser) 4.1-rev2 ([원본 README](README_original.md))
 
-Main Features
--------
-- Full Screen Mode (+Automatic Alignment)
-- Enhanced Resource Caching
-- True Multi-Window Support
-- Start with Sound Off Mode
-- Subtitle Feature for in-game Voicelines
-- Web Proxy Support (like [OOI](http://ooi.moe/))
-- Gadget Server Bypass
-- In-game Screenshot
-- Third-party Mods
+## 문의
 
-Languages
--------
-- Korean (한국어)
-- English
-- Simplified/Traditional Chinese (中文)
-- Japanese (日本語)
-
-Translations into other languages are welcome. (please contact the developer by email) 
-
-Attribution
--------
-- Icon image is drawn by [SPICA](https://www.pixiv.net/member.php?id=9209813).
-- GotoBrowser downloads voiceline subtitle data from [kc3-translations](https://github.com/KC3Kai/kc3-translations) for English, Japanese and Korean.
-  - License for kc3-translations: The MIT License [Text](https://github.com/KC3Kai/kc3-translations/blob/master/LICENSE)
-- GotoBrowser downloads voiceline subtitle data from [kcwiki-api](https://github.com/kcwikizh/kcwiki-api) for Traditional and Simplified Chinese.
-
-Contact
--------
-For suggestions or error reports, make an [Issue](https://github.com/antest1/GotoBrowser/issues) or email me.  
-
-I can speak Korean and English, and I can understand Japanese (but not good at writing).  
-
-**※ For nonsupported locales, English is the default language.**
-
-E-mail: kcanotify@gmail.com
-
-License
--------
-[GNU General Public License version 3](http://www.gnu.org/licenses/gpl.txt)
-
-Copyright (c) 2019-2026 antest1(IE10)
-
-All rights reserved
-
-
-Privacy Policy
--------
-See [privacy_policy.md](privacy_policy.md).
+한글화 문의는 원본 제작자가 아니라 이 저장소의 [Issues](https://github.com/jungsan765-lang/gotobrowser-korean/issues)로

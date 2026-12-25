@@ -32,7 +32,6 @@ import com.antest1.gotobrowser.BuildConfig;
 import com.antest1.gotobrowser.R;
 import com.antest1.gotobrowser.ui.component.DialogButton;
 import com.antest1.gotobrowser.ui.component.MessageDialog;
-import com.google.firebase.crashlytics.FirebaseCrashlytics;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -85,6 +84,7 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 import static com.antest1.gotobrowser.Constants.CACHE_SIZE_BYTES;
+import static com.antest1.gotobrowser.Constants.GITHUB_ROOT;
 import static com.antest1.gotobrowser.Constants.KCANOTIFY_PACKAGE_NAME;
 import static com.antest1.gotobrowser.Constants.PREF_USE_EXTCACHE;
 import static android.net.http.SslError.SSL_DATE_INVALID;
@@ -96,8 +96,6 @@ import static android.net.http.SslError.SSL_UNTRUSTED;
 import static android.webkit.WebViewClient.*;
 
 public class KcUtils {
-    private static final FirebaseCrashlytics crashlytics = FirebaseCrashlytics.getInstance();
-
     private static final Gson gson = new Gson();
 
     public static Gson getGson() {
@@ -154,26 +152,17 @@ public class KcUtils {
         return errors.toString().replaceAll("\n", " / ").replaceAll("\t", "");
     }
 
+    // This fork sends no error reports anywhere: they only go to the device's own log.
     public static void reportException(Exception e) {
         e.printStackTrace();
-        crashlytics.recordException(e);
     }
 
     public static void reportException(ExceptionInInitializerError e) {
         e.printStackTrace();
-        crashlytics.recordException(e);
     }
 
-    // For download paths: connectivity failures (timeouts, DNS, dropped connections) are
-    // expected on mobile networks and say nothing about the app, so they only go to the
-    // Crashlytics log as context instead of opening an issue.
     public static void reportDownloadException(Exception e) {
-        if (isNetworkException(e) || e instanceof HttpStatusException) {
-            e.printStackTrace();
-            crashlytics.log("download failed: " + e);
-        } else {
-            reportException(e);
-        }
+        reportException(e);
     }
 
     public static boolean isNetworkException(Throwable e) {
@@ -552,7 +541,11 @@ public class KcUtils {
      */
     public static void requestLatestAppVersion(Activity ac, GotoVersionCheck appCheck,
                                                boolean show_toast, MessageCallback onMessage) {
-        Call<Void> call = appCheck.latestRelease();
+        if (BuildConfig.FORK_REPO.isEmpty()) {
+            if (onMessage != null) onMessage.onMessage("No update found.");
+            return;
+        }
+        Call<Void> call = appCheck.latestRelease(BuildConfig.FORK_REPO + "/releases/latest");
         call.enqueue(new Callback<Void>() {
             @Override
             public void onResponse(@NonNull Call<Void> call,
@@ -613,8 +606,7 @@ public class KcUtils {
     private static void checkAppUpdate(Activity ac, String tag, boolean show_toast,
                                        MessageCallback onMessage) {
         Log.e("GOTO", "latest release: " + tag);
-        String latest_file = String.format(Locale.US,
-                "https://luckyjervis.com/GotoBrowser/apk_download.php?q=%s", tag);
+        String latest_file = GITHUB_ROOT + BuildConfig.FORK_REPO + "/releases/tag/v" + tag;
         if (BuildConfig.VERSION_NAME.equals(tag)) {
             if (show_toast)
                 report(ac, ac.getString(R.string.setting_latest_version), onMessage);

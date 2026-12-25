@@ -14,8 +14,7 @@ gradlew :app:testDebugUnitTest --tests "*DocScreenshotTest*" -Pdocshots
   to use it as the background; otherwise the area is left dark.
   `ui_game_notice` uses `tools/docshots/input/error_screen.png` instead: a capture
   of the game's own connection error screen.
-- Use JDK 17-21 (e.g. Android Studio's JBR 21). `-Pdocshots` gives the debug build
-  the `.debug` id that `app/src/debug/google-services.json` expects.
+- Use JDK 17-21 (e.g. Android Studio's JBR 21).
 
 ## Manual images
 

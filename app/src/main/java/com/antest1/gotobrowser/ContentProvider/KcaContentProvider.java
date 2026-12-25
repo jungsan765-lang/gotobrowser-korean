@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.antest1.gotobrowser.BuildConfig;
+import com.antest1.gotobrowser.Constants;
 
 import static com.antest1.gotobrowser.ContentProvider.KcaPacketStore.PACKETSTORE_VERSION;
 
@@ -17,7 +18,7 @@ import static com.antest1.gotobrowser.ContentProvider.KcaPacketStore.PACKETSTORE
 public class KcaContentProvider extends ContentProvider {
     public static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".contentprovider";
     public static final String PATH  = "/request";
-    public static final String BROADCAST_ACTION = BuildConfig.APPLICATION_ID + ".broadcast";
+    public static final String BROADCAST_ACTION = Constants.GOTO_BROADCAST_ACTION;
 
     private KcaPacketStore packetTable;
     private static final UriMatcher sUriMatcher = new UriMatcher(UriMatcher.NO_MATCH);

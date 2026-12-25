@@ -105,6 +105,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antest1.gotobrowser.Activity.PatchDownloadState
 import com.antest1.gotobrowser.Activity.SettingsViewModel
+import com.antest1.gotobrowser.BuildConfig
 import com.antest1.gotobrowser.Constants.PREF_ADJUSTMENT
 import com.antest1.gotobrowser.Constants.PREF_ALTER_AUTO_DISABLE
 import com.antest1.gotobrowser.Constants.PREF_ALTER_ENDPOINT
@@ -149,6 +150,7 @@ import com.antest1.gotobrowser.Constants.PREF_LATEST_URL
 import com.antest1.gotobrowser.Constants.URL_LIST
 import com.antest1.gotobrowser.Helpers.KcUtils
 import com.antest1.gotobrowser.Helpers.chs.ChsConfig
+import com.antest1.gotobrowser.Helpers.ko.KoPatch
 import com.antest1.gotobrowser.R
 import com.antest1.gotobrowser.ui.theme.SettingsTheme
 import kotlinx.coroutines.launch
@@ -160,7 +162,8 @@ private const val MIN_SUBTITLE_FONTSIZE = 12
 private const val MAX_SUBTITLE_FONTSIZE = 24
 
 private const val GITHUB_KANTAI3D = "https://github.com/laplamgor/kantai3d"
-private const val GITHUB_GOTOBROWSER = "https://github.com/antest1/GotoBrowser/"
+/** This fork's source once it has a public repository (the GPL asks for it), else the original's. */
+private val GITHUB_GOTOBROWSER = "https://github.com/" + BuildConfig.FORK_REPO.ifEmpty { "antest1/GotoBrowser" } + "/"
 
 /**
  * Absorbs whatever scroll/fling the settings list leaves over so it never
@@ -961,6 +964,10 @@ private fun ModsSection(
         LaunchedEffect(Unit) { viewModel.checkPatchUpdateOnce() }
     }
 
+    // --- Korean patch --------------------------------------------------------
+    var koEnabled by remember { mutableStateOf(if (isPreview) false else KoPatch.isEnabled(context)) }
+    KoSettingsSection(viewModel, koEnabled, { koEnabled = it }, onSettingChanged)
+
     // --- Group 1: General Mods -----------------------------------------------
     SectionHeader(R.string.settings_mod_group_general)
     SwitchRow(viewModel, PREF_MOD_FPS, R.string.settings_mod_fps_enable, R.string.settings_mod_fps_summary,
@@ -990,6 +997,9 @@ private fun ModsSection(
         summaryText = GITHUB_KANTAI3D,
         onClick = { openUrl(context, GITHUB_KANTAI3D) }
     )
+
+    // The other language patches are off, and out of the way, while the Korean one is on.
+    if (koEnabled) return
 
     // --- Group 3: English & Language Patches --------------------------------
     SectionHeader(R.string.settings_mod_group_kccp)
@@ -1119,7 +1129,7 @@ private fun AppInfoSection(
         onClick = { openUrl(context, GITHUB_GOTOBROWSER) }
     )
     ClickRow(
-        title = R.string.app_name,
+        title = R.string.original_app_name,
         summaryText = String.format(
             Locale.US,
             stringResource(id = R.string.copyright_format),

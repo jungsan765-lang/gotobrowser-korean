@@ -3,22 +3,42 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 apply plugin: 'kotlin-android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'com.android.application'
-apply plugin: 'com.google.gms.google-services'
-apply plugin: 'com.google.firebase.crashlytics'
+
+// This fork has an app id and a signing key of its own, so it installs beside the original.
+// keystore.properties (never committed): storeFile, storePassword, keyAlias, keyPassword
+def keystoreFile = rootProject.file('keystore.properties')
+def keystore = new Properties()
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystore.load(it) }
 
 android {
     defaultConfig {
-        applicationId "com.antest1.gotobrowser"
+        applicationId "com.kcb.gotobrowser"
         minSdkVersion 24
         compileSdk 36
         targetSdkVersion 36
-        versionCode 96
-        versionName "4.1-rev2"
+        // The original's version code and name, then this fork's own number
+        versionCode 9601
+        versionName "4.1-rev2-ko1"
         setProperty("archivesBaseName", "gotobrowser-$versionName")
+        // owner/name of the repository holding this fork's releases (gradle.properties); empty: no update check
+        buildConfigField 'String', 'FORK_REPO', "\"${project.findProperty('forkRepo') ?: ''}\""
         multiDexEnabled true
 
+        signingConfigs {
+            if (keystoreFile.exists()) {
+                release {
+                    storeFile rootProject.file(keystore['storeFile'])
+                    storePassword keystore['storePassword']
+                    keyAlias keystore['keyAlias']
+                    keyPassword keystore['keyPassword']
+                }
+            }
+        }
         buildTypes {
             release {
+                // -PtestSign: a release build signed with the debug key, for trying it out only
+                if (project.hasProperty('testSign')) signingConfig signingConfigs.debug
+                else if (keystoreFile.exists()) signingConfig signingConfigs.release
                 minifyEnabled true
                 proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             }
@@ -34,11 +54,7 @@ android {
     namespace 'com.antest1.gotobrowser'
 
     // Doc screenshots: renders the Compose UI on the JVM (Robolectric + Roborazzi).
-    // Run with: gradlew :app:testDebugUnitTest --tests "*DocScreenshotTest*" -Pdocshots
-    // -Pdocshots matches the debug app id to the dummy src/debug/google-services.json.
-    if (project.hasProperty('docshots')) {
-        buildTypes { debug { applicationIdSuffix '.debug' } }
-    }
+    // Run with: gradlew :app:testDebugUnitTest --tests "*DocScreenshotTest*"
     testOptions {
         unitTests {
             includeAndroidResources = true
@@ -61,8 +77,6 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.squareup.retrofit2:retrofit:3.0.0'
     implementation 'com.squareup.retrofit2:converter-gson:3.0.0'
-    implementation 'com.google.firebase:firebase-crashlytics:21.0.1'
-    implementation 'com.google.firebase:firebase-analytics:24.0.0'
 
     implementation 'androidx.browser:browser:1.10.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.2'

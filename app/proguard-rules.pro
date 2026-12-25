@@ -10,8 +10,6 @@
 -keepattributes *Annotation*
 -keepattributes RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations
 
--keep class com.crashlytics.** { *; }
--dontwarn com.crashlytics.**
 
 # Retain service method parameters when optimizing.
 -keepclassmembers,allowshrinking,allowobfuscation interface * {

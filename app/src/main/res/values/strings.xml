@@ -1,9 +1,10 @@
 <resources>
     <string name="preference_key" translatable="false">shared_pref</string>
     <string name="version_format" formatted="false" translatable="false">gotobrowser-%s</string>
+    <string name="original_app_name" translatable="false">Based on GotoBrowser</string>
     <string name="copyright_format" translatable="false">© 2019-%d antest1(IE10)</string>
 
-    <string name="app_name">GotoBrowser</string>
+    <string name="app_name">GotoBrowser KO</string>
     <string name="confirmation">Are you sure?</string>
     <string name="action_ok">Confirm</string>
     <string name="action_cancel">Cancel</string>
@@ -260,4 +261,19 @@
     <string name="chs_status_up_to_date_format" formatted="false">Up to date (%1$s)</string>
     <string name="chs_archive_extracted_with_updates">Full package extracted. Subsequent incremental updates found.</string>
     <string name="chs_archive_extracted_up_to_date">Full package installed and up to date.</string>
+
+    <string name="settings_mod_group_ko">Korean In-game Text</string>
+    <string name="settings_mod_ko_enable">Show the game in Korean</string>
+    <string name="settings_mod_ko_summary">Draws in-game text and pictures in Korean. Anything not translated stays in Japanese.</string>
+    <string name="settings_mod_ko_font">Font</string>
+    <string name="settings_mod_ko_font_pretendard">Pretendard</string>
+    <string name="settings_mod_ko_font_noto">Noto Sans</string>
+    <string name="settings_mod_ko_data">Korean data</string>
+    <string name="settings_mod_ko_data_none">Not downloaded (about 30 MB)</string>
+    <string name="settings_mod_ko_data_checking">Checking…</string>
+    <string name="settings_mod_ko_data_downloading">Downloading %1$d/%2$d</string>
+    <string name="settings_mod_ko_data_installed">Version %1$s</string>
+    <string name="settings_mod_ko_data_failed">Download failed. Tap to try again.</string>
+    <string name="settings_mod_ko_unsupported">Needs a newer Android System WebView.</string>
+    <string name="ko_packs_ready_msg">The Korean data has been downloaded. Refresh the game to use it. Refresh now?</string>
 </resources>

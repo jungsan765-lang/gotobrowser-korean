@@ -17,8 +17,8 @@ android {
         compileSdk 36
         targetSdkVersion 36
         // The original's version code and name, then this fork's own number
-        versionCode 9601
-        versionName "4.1-rev2-ko1"
+        versionCode 9602
+        versionName "4.1-rev2-ko2"
         setProperty("archivesBaseName", "gotobrowser-$versionName")
         // owner/name of the repository holding this fork's releases (gradle.properties); empty: no update check
         buildConfigField 'String', 'FORK_REPO', "\"${project.findProperty('forkRepo') ?: ''}\""

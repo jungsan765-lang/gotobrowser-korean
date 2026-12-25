@@ -1,6 +1,7 @@
 package com.antest1.gotobrowser.Helpers.ko
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
@@ -15,6 +16,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.math.BigInteger
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.PublicKey
@@ -91,8 +94,6 @@ object KoPackStore {
             val root = root(context)
             current = readCurrent(root)?.takeIf { set -> set.files.values.all { blob(root, it).isFile } }
             post(KoPackState(version = current?.version))
-            val keep = current?.files?.values?.toSet().orEmpty()
-            executor.execute { cleanUp(root, keep) }
         }
         return current
     }
@@ -108,7 +109,7 @@ object KoPackStore {
     /** Checks for new packs when the patch is on and the last check was a while ago. */
     @JvmStatic
     fun checkIfDue(context: Context) {
-        if (!KoPatch.isEnabled(context)) return
+        if (!KoPatch.isEnabled(context) || !KoPatch.isSupported()) return
         val due = synchronized(this) { checkedAt == 0L || System.currentTimeMillis() - checkedAt > RECHECK_MS }
         if (due) check(context)
     }
@@ -128,10 +129,13 @@ object KoPackStore {
                 val installed = update(client(), BASE_URL, root(app), before, key()) { done, total ->
                     post(KoPackState(version = before?.version, busy = true, done = done, total = total))
                 }
-                synchronized(this) {
+                val first = synchronized(this) {
                     current = installed
-                    checkedAt = System.currentTimeMillis()
+                    (checkedAt == 0L).also { checkedAt = System.currentTimeMillis() }
                 }
+                // Only now: until a check succeeds, unknown files may be a download that was cut
+                // off. Only once: the page now loaded can use no other set than these two.
+                if (first) cleanUp(root(app), before, installed)
                 if (before == null) mainHandler.post { onFirstInstall?.invoke() }
             } catch (e: Exception) {
                 failed = true
@@ -154,14 +158,24 @@ object KoPackStore {
         RSAPublicKeySpec(BigInteger(1, Base64.decode(KEY_MODULUS, Base64.DEFAULT)), BigInteger.valueOf(65537))
     )
 
-    /** Everything the installed set does not name goes, except what a page may still be using. */
-    private fun cleanUp(root: File, keep: Set<String>) {
-        File(root, "files").listFiles()?.forEach { if (it.name !in keep && !it.name.endsWith(PART)) it.delete() }
-    }
-
     // ---- the update itself, free of app state so that it can be tested
 
     private const val PART = ".part"
+
+    /** Deletes the files that none of [sets] names. */
+    internal fun cleanUp(root: File, vararg sets: Installed?) {
+        val keep = sets.flatMapTo(mutableSetOf()) { it?.files?.values.orEmpty() }
+        File(root, "files").listFiles()?.forEach { if (it.name !in keep) it.delete() }
+    }
+
+    /** An error that another try would only repeat: no space left, or not the listed file. */
+    private class FinalException(message: String, cause: Throwable? = null) : IOException(message, cause)
+
+    private inline fun <T> saving(work: () -> T): T = try {
+        work()
+    } catch (e: IOException) {
+        throw FinalException("could not save: $e", e)
+    }
 
     internal fun readCurrent(root: File): Installed? = try {
         val json = JSONObject(File(root, "current.json").readText())
@@ -181,7 +195,7 @@ object KoPackStore {
     internal fun parseManifest(text: String): Installed {
         val json = JSONObject(text)
         val scripts = namesOf(json.getJSONObject("files")).filterKeys { it in SCRIPTS }
-        val packs = namesOf(json.getJSONObject("packs")).filterKeys { it !in SCRIPTS }
+        val packs = namesOf(json.getJSONObject("packs")).filterKeys { PACK_NAME.matches(it) }
         return Installed(json.getString("version"), scripts + packs)
             .also { if (!isComplete(it)) throw IOException("manifest without the Korean packs") }
     }
@@ -232,6 +246,8 @@ object KoPackStore {
         for (pause in pauses) {
             try {
                 return work()
+            } catch (e: FinalException) {
+                throw e
             } catch (e: IOException) {
                 Thread.sleep(pause)
             }
@@ -247,8 +263,12 @@ object KoPackStore {
             it.fd.sync()
         }
         val list = File(root, "current.json")
-        // On Android the rename replaces the old list in one step; the second try is for Windows (tests).
-        if (!part.renameTo(list) && !(list.delete() && part.renameTo(list))) throw IOException("could not save the list")
+        // Replaces the old list in one step.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Files.move(part.toPath(), list.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } else if (!part.renameTo(list)) {
+            throw IOException("could not save the list")
+        }
     }
 
     private fun fetch(client: OkHttpClient, url: String, max: Long): ByteArray =
@@ -267,7 +287,7 @@ object KoPackStore {
                 val body = response.body
                 if (!response.isSuccessful || body == null) throw IOException("HTTP ${response.code}: $url")
                 val digest = MessageDigest.getInstance("SHA-256")
-                FileOutputStream(part).use { out ->
+                saving { FileOutputStream(part) }.use { out ->
                     val buffer = ByteArray(1 shl 16)
                     var size = 0L
                     body.byteStream().use { input ->
@@ -275,17 +295,17 @@ object KoPackStore {
                             val n = input.read(buffer)
                             if (n < 0) break
                             size += n
-                            if (size > MAX_FILE) throw IOException("too large: $url")
+                            if (size > MAX_FILE) throw FinalException("too large: $url")
                             digest.update(buffer, 0, n)
-                            out.write(buffer, 0, n)
+                            saving { out.write(buffer, 0, n) }
                         }
                     }
-                    out.fd.sync()
+                    saving { out.fd.sync() }
                 }
                 val got = digest.digest().joinToString("") { "%02x".format(it) }
-                if (got != sha) throw IOException("hash mismatch: $url")
+                if (got != sha) throw FinalException("hash mismatch: $url")
             }
-            if (!part.renameTo(to)) throw IOException("could not save $to")
+            if (!part.renameTo(to)) throw FinalException("could not save $to")
         } finally {
             part.delete()
         }

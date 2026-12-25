@@ -657,16 +657,21 @@ class BrowserActivity : ComponentActivity() {
             in ChsConfig.REFRESH_KEYS -> ChsConfig.isEnabled()
             // Counts once its packs are there: until then a reload would change nothing.
             KoPatch.PREF_ENABLED -> KoPatch.wouldApply(this)
+            KoPatch.PREF_FONT -> if (KoPatch.wouldApply(this)) KoPatch.font(this) else null
             else -> viewModel.sharedPref.all[key]
         }
 
     /** The Korean packs arrived for the first time: the game on screen was loaded without them. */
     private fun onKoPacksReady() {
         onSettingChanged(KoPatch.PREF_ENABLED)
-        if (KoPatch.PREF_ENABLED in pendingRefreshKeys.value && !settingsSheetVisible.value) {
-            showRefreshPrompt(RefreshPromptReason.KO_PACKS_READY)
-        }
+        if (KoPatch.PREF_ENABLED !in pendingRefreshKeys.value || settingsSheetVisible.value) return
+        // A dialog cannot be answered in picture-in-picture; the refresh button is marked instead.
+        if (isInPictureInPictureModeState.value) refreshDeferred.value = true
+        else showRefreshPrompt(RefreshPromptReason.KO_PACKS_READY)
     }
+
+    /** Kept as one object, so that a closing activity takes back only its own. */
+    private val koPacksReady: () -> Unit = { onKoPacksReady() }
 
     /** Called on each full load: the settings it reads are now the ones in use. */
     private fun onSettingsLoaded() {
@@ -838,7 +843,7 @@ class BrowserActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         settingsViewModel.setHostActivity(this)
-        KoPackStore.onFirstInstall = { onKoPacksReady() }
+        KoPackStore.onFirstInstall = koPacksReady
         hideSystemBars()
         mContentView?.resumeTimers()
         sendIsFrontChanged(true)
@@ -856,7 +861,8 @@ class BrowserActivity : ComponentActivity() {
 
     override fun onDestroy() {
         settingsViewModel.clearHostActivity(this)
-        if (isFinishing) KoPackStore.onFirstInstall = null
+        if (KoPackStore.onFirstInstall === koPacksReady) KoPackStore.onFirstInstall = null
+        mContentView?.let { KoPatch.release(it) }
         subtitleLoader.shutdown()
         mContentView?.removeAllViews()
         mContentView?.destroy()

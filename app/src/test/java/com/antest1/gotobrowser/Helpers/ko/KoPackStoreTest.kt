@@ -1,6 +1,7 @@
 package com.antest1.gotobrowser.Helpers.ko
 
 import android.app.Application
+import android.net.Uri
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -161,10 +162,20 @@ class KoPackStoreTest {
     }
 
     @Test
-    fun refusesNamesThatLeaveTheFolder() {
-        publish("1.5.10", extra = "kcb-ko-../../x")
-        assertThrows(IOException::class.java) { update() }
-        assertNull(KoPackStore.readCurrent(root))
+    fun leavesOutNamesThatAreNotKoreanPacks() {
+        for (name in listOf("kcb-ko-../../x", "another-pack.bin")) {
+            asked.clear()
+            publish("1.5.10", extra = name)
+            assertFalse(name in update().files)
+            assertTrue(asked.none { it == "x" || it == name })
+        }
+    }
+
+    @Test
+    fun refusesAListWithoutTheIndex() {
+        publish("1.5.10")
+        val list = JSONObject(String(site["manifest.json"]!!)).apply { getJSONObject("packs").remove("kcb-ko-index.json") }
+        assertThrows(IOException::class.java) { KoPackStore.parseManifest(list.toString()) }
     }
 
     @Test
@@ -176,11 +187,53 @@ class KoPackStoreTest {
     }
 
     @Test
-    fun theLoaderRunsWithStandInsForTheExtension() {
+    fun thePagePartComesBeforeTheLoaderAndTheFontIsPassedOn() {
         val js = KoPatch.buildScript("LOADER", "PAGE", KoPatch.FONT_NOTO)
         assertTrue(js.indexOf("PAGE") < js.indexOf("LOADER"))
         assertTrue(js.contains("\"koFont\":\"noto\""))
         assertTrue(KoPatch.buildScript("", "", KoPatch.FONT_DEFAULT).contains("\"koFont\":\"\""))
         assertTrue(js.contains("https:\\/\\/kcbko.briefing.local\\/") || js.contains("https://kcbko.briefing.local/"))
+    }
+
+    @Test
+    fun aWrongFileIsNotDownloadedAgainAndAgain() {
+        publish("1.5.10", "kcb-ko-img-port.bin" to "port")
+        site["kcb-ko-img-port.bin"] = "not it".toByteArray()
+        assertThrows(IOException::class.java) { update() }
+        assertEquals(1, asked.count { it == "kcb-ko-img-port.bin" })
+    }
+
+    @Test
+    fun aNewListReplacesTheOldOne() {
+        publish("1.5.10")
+        update()
+        publish("1.5.11")
+        assertEquals("1.5.11", update().version)
+        assertEquals("1.5.11", KoPackStore.readCurrent(root)!!.version)
+        assertEquals(setOf("current.json", "files"), root.list()!!.toSet())
+    }
+
+    @Test
+    fun cleaningUpKeepsTheFilesOfTheSetsGiven() {
+        val files = File(root, "files").apply { mkdirs() }
+        fun file(name: String) = File(files, name).apply { writeText(name) }
+        val before = file("a".repeat(64))
+        val now = file("b".repeat(64))
+        val older = file("c".repeat(64))
+        val cutOff = file("d".repeat(64) + ".part")
+
+        KoPackStore.cleanUp(
+            root, null, KoPackStore.Installed("1.0", mapOf("kcb-ko.js" to before.name)),
+            KoPackStore.Installed("1.1", mapOf("kcb-ko.js" to now.name))
+        )
+        assertTrue(before.isFile && now.isFile)
+        assertFalse(older.exists() || cutOff.exists())
+    }
+
+    @Test
+    fun answersItsOwnAddressAndNothingElse() {
+        assertTrue(KoPatch.owns(Uri.parse("https://${KoPatch.HOST}/kcb-ko-index.json")))
+        assertFalse(KoPatch.owns(Uri.parse("https://w00g.kancolle-server.com/kcs2/index.php")))
+        assertEquals(404, KoPatch.serve(Uri.parse("https://${KoPatch.HOST}/kcb-ko-unknown.bin")).statusCode)
     }
 }

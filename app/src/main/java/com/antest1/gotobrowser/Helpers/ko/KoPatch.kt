@@ -75,7 +75,7 @@ object KoPatch {
     fun apply(webView: WebView) {
         if (handlerOwner === webView) handler?.remove()
         handler = null
-        handlerOwner = webView
+        handlerOwner = null
         val context = webView.context.applicationContext
         if (!isEnabled(context) || !isSupported()) return
         val files = KoPackStore.installedFiles(context) ?: return
@@ -83,9 +83,18 @@ object KoPatch {
             val script = buildScript(files.getValue(LOADER).readText(), files.getValue(PAGE).readText(), font(context))
             active = files
             handler = WebViewCompat.addDocumentStartJavaScript(webView, script, ORIGINS)
+            handlerOwner = webView
         } catch (e: Exception) {
             Log.e(TAG, "not applied: $e")
         }
+    }
+
+    /** Lets go of [webView], which is about to be destroyed; a newer one is left alone. */
+    @JvmStatic
+    fun release(webView: WebView) {
+        if (handlerOwner !== webView) return
+        handler = null
+        handlerOwner = null
     }
 
     // The loader is written for a browser extension: it adds the page part as a <script> and reads

@@ -64,8 +64,9 @@ fun KoSettingsSection(
                 color = color
             )
         },
-        trailingContent = { Switch(checked = enabled, enabled = supported, onCheckedChange = toggle) },
-        modifier = if (supported) Modifier.clickable { toggle(!enabled) } else Modifier
+        // Can always be turned off, also when it was turned on with another WebView.
+        trailingContent = { Switch(checked = enabled, enabled = supported || enabled, onCheckedChange = toggle) },
+        modifier = if (supported || enabled) Modifier.clickable { toggle(!enabled) } else Modifier
     )
     HorizontalDivider()
     if (!enabled) return
@@ -98,8 +99,6 @@ fun KoSettingsSection(
             onSelect = {
                 choosing = false
                 if (it != font && !isPreview) {
-                    // The shown value, so that putting an untouched default back counts as no change.
-                    beforeChange(KoPatch.PREF_FONT, font)
                     KoPatch.setFont(context, it)
                     font = it
                     onSettingChanged(KoPatch.PREF_FONT)
